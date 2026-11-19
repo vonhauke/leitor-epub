@@ -1,5 +1,10 @@
 import { app, BrowserWindow } from 'electron'
 import { join } from 'node:path'
+import { JsonStore } from './jsonStore'
+import { Library } from './library'
+import { UserData, defaultAppData } from './userData'
+import { registerIpc } from './ipc'
+import type { AppData } from '../shared/types'
 
 function createWindow(): void {
   const win = new BrowserWindow({
@@ -22,6 +27,9 @@ function createWindow(): void {
 }
 
 app.whenReady().then(() => {
+  const dataDir = app.getPath('userData')
+  const store = new JsonStore<AppData>(join(dataDir, 'data.json'), defaultAppData())
+  registerIpc(new Library(dataDir, store), new UserData(store))
   createWindow()
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow()
