@@ -7,6 +7,7 @@ import { ThemeSwitcher } from '../theme/ThemeSwitcher'
 import { keyAction, type PageAction } from './navigation'
 import { useIdleVisible } from './useIdle'
 import { useRendition } from './useRendition'
+import { updateReaderTextColor } from './readerStyle'
 import { useLocations } from './useLocations'
 import { locationProgress, usePageInfo } from './usePageInfo'
 import { PageFooter } from './PageFooter'
@@ -141,8 +142,7 @@ export function ReaderScreen({ bookId, onClose }: { bookId: string; onClose(): v
   // Cores do tema (a tipografia e a cor iniciais já foram aplicadas antes da primeira exibição).
   useEffect(() => {
     if (!rendition) return
-    rendition.themes.override('color', themes[settings.theme].text, true)
-    rendition.themes.override('background', 'transparent', true)
+    updateReaderTextColor(rendition, themes[settings.theme].text)
   }, [rendition, settings.theme])
 
   // Ponto de ancoragem: último trecho que o leitor realmente alcançou lendo. Mudar a fonte

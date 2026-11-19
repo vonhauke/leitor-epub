@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type RefObject } from 'react'
 import ePub from 'epubjs'
 import type { Book as EpubBook, Rendition } from 'epubjs'
 import type { Book } from '../../shared/types'
-import { applyReaderStyle, type ReaderStyle } from './readerStyle'
+import { applyReaderStyle, PAGE_GAP, type ReaderStyle } from './readerStyle'
 import { withTimeout } from './withTimeout'
 
 const OPEN_TIMEOUT_MS = 30_000
@@ -53,14 +53,17 @@ export function useRendition(
         await withTimeout(epub.opened, OPEN_TIMEOUT_MS, 'O livro demorou demais para abrir.')
         if (disposed || !container.current) return
 
-        const rendition = epub.renderTo(container.current, {
+        // `gap` é lido pelo epub.js mas falta nos tipos de RenditionOptions.
+        const options: Parameters<EpubBook['renderTo']>[1] & { gap: number } = {
           width: '100%',
           height: '100%',
           flow: 'paginated',
           spread: 'auto',
-          minSpreadWidth: 900,
+          minSpreadWidth: 800,
+          gap: PAGE_GAP,
           allowScriptedContent: false
-        })
+        }
+        const rendition = epub.renderTo(container.current, options)
         const openStyle = styleRef.current
         applyReaderStyle(rendition, openStyle)
         try {
