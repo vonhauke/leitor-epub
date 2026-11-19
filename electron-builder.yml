@@ -1,0 +1,25 @@
+appId: br.pessoal.leitor
+productName: Leitor
+directories:
+  output: dist
+files:
+  - out/**
+  - package.json
+win:
+  target:
+    - target: nsis
+      arch:
+        - x64
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+mac:
+  category: public.app-category.books
+  target:
+    - target: dmg
+      arch:
+        - arm64
+        - x64
+  # Sem assinatura nem notarização da Apple: o macOS avisa na primeira abertura (veja o README).
+  identity: null
