@@ -27,8 +27,11 @@ const REFLOW_SETTLE_MS = 700
 
 export function ReaderScreen({ bookId, onClose }: { bookId: string; onClose(): void }) {
   const stageRef = useRef<HTMLDivElement>(null)
-  const { epub, rendition, record, ready, error } = useRendition(bookId, stageRef)
   const { settings, setFontSize } = useSettings()
+  const { epub, rendition, record, ready, error, initialFontSize } = useRendition(bookId, stageRef, {
+    fontSize: settings.fontSize,
+    textColor: themes[settings.theme].text
+  })
   const [menuOpen, setMenuOpen] = useState(false)
   const [panelOpen, setPanelOpen] = useState(false)
   const [panelTab, setPanelTab] = useState('toc')
@@ -135,14 +138,7 @@ export function ReaderScreen({ bookId, onClose }: { bookId: string; onClose(): v
     chapter: chapterForHref(toc, (epub?.spine.get(h.cfiRange) as any)?.href ?? '')
   }))
 
-  // Tipografia padrão (o CSS do próprio livro continua valendo por cima).
-  useEffect(() => {
-    rendition?.themes.default({
-      body: { 'line-height': '1.55', 'font-family': 'Georgia, "Iowan Old Style", "Times New Roman", serif' }
-    })
-  }, [rendition])
-
-  // Cores do tema.
+  // Cores do tema (a tipografia e a cor iniciais já foram aplicadas antes da primeira exibição).
   useEffect(() => {
     if (!rendition) return
     rendition.themes.override('color', themes[settings.theme].text, true)
@@ -155,14 +151,20 @@ export function ReaderScreen({ bookId, onClose }: { bookId: string; onClose(): v
   const anchor = useRef<string | null>(null)
   const ignoreRelocateUntil = useRef(0)
 
+  const appliedFont = useRef<number | null>(null)
+
   useEffect(() => {
     if (!rendition) return
+    // Na abertura o tamanho já foi aplicado antes da primeira exibição; só reflui se mudou.
+    if (appliedFont.current === null) appliedFont.current = initialFontSize
+    if (appliedFont.current === settings.fontSize) return
+    appliedFont.current = settings.fontSize
     const current: string | undefined = (rendition.currentLocation() as any)?.start?.cfi
     const cfi = anchor.current ?? current
     ignoreRelocateUntil.current = Date.now() + REFLOW_SETTLE_MS
     rendition.themes.fontSize(`${settings.fontSize}%`)
     if (cfi) void rendition.display(cfi)
-  }, [rendition, settings.fontSize])
+  }, [rendition, settings.fontSize, initialFontSize])
 
   // Posição de leitura: grava com debounce e garante gravação ao sair.
   const pending = useRef<{ location: string; progress: number } | null>(null)
@@ -213,6 +215,13 @@ export function ReaderScreen({ bookId, onClose }: { bookId: string; onClose(): v
       rendition?.off('mousemove', poke)
     }
   }, [rendition, turn, poke])
+
+  // Os ouvintes de 'relocated' só existem depois que o livro foi exibido pela primeira vez e
+  // perderiam esse evento (rodapé em 0%, marcador desabilitado até virar a página). Este efeito
+  // fica depois de todos os que se inscrevem e pede ao epub.js que reemita a posição atual.
+  useEffect(() => {
+    if (rendition) void rendition.reportLocation()
+  }, [rendition])
 
   const close = () => {
     flush()

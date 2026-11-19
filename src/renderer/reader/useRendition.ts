@@ -1,9 +1,12 @@
-import { useEffect, useState, type RefObject } from 'react'
+import { useEffect, useRef, useState, type RefObject } from 'react'
 import ePub from 'epubjs'
 import type { Book as EpubBook, Rendition } from 'epubjs'
 import type { Book } from '../../shared/types'
+import { applyReaderStyle, type ReaderStyle } from './readerStyle'
 
 export interface RenditionState {
+  /** Tamanho da fonte (%) já aplicado quando o livro foi aberto. */
+  initialFontSize: number
   epub: EpubBook | null
   rendition: Rendition | null
   /** Registro do livro na biblioteca (título, posição salva etc.). */
@@ -12,10 +15,24 @@ export interface RenditionState {
   error: string | null
 }
 
-const INITIAL: RenditionState = { epub: null, rendition: null, record: null, ready: false, error: null }
+const INITIAL: RenditionState = {
+  initialFontSize: 100,
+  epub: null,
+  rendition: null,
+  record: null,
+  ready: false,
+  error: null
+}
 
-export function useRendition(bookId: string, container: RefObject<HTMLElement | null>): RenditionState {
+export function useRendition(
+  bookId: string,
+  container: RefObject<HTMLElement | null>,
+  style: ReaderStyle
+): RenditionState {
   const [state, setState] = useState<RenditionState>(INITIAL)
+  // O estilo só vale na abertura; mudanças depois são aplicadas pela tela de leitura.
+  const styleRef = useRef(style)
+  styleRef.current = style
 
   useEffect(() => {
     let disposed = false
@@ -39,6 +56,8 @@ export function useRendition(bookId: string, container: RefObject<HTMLElement | 
           minSpreadWidth: 900,
           allowScriptedContent: false
         })
+        const openStyle = styleRef.current
+        applyReaderStyle(rendition, openStyle)
         try {
           await rendition.display(record.location ?? undefined)
         } catch {
@@ -47,7 +66,7 @@ export function useRendition(bookId: string, container: RefObject<HTMLElement | 
         }
         if (disposed) return
         void window.api.markOpened(bookId)
-        setState({ epub, rendition, record, ready: true, error: null })
+        setState({ initialFontSize: openStyle.fontSize, epub, rendition, record, ready: true, error: null })
       } catch {
         if (!disposed) setState({ ...INITIAL, error: 'Não foi possível abrir este livro.' })
       }
