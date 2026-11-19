@@ -1,5 +1,7 @@
 .reader { position: fixed; inset: 0; background: var(--bg); color: var(--text); }
-.reader-stage { position: absolute; inset: 52px 56px 48px; }
+.reader-stage { position: absolute; inset: 40px 40px 40px; }
+/* Layout fixo: duas páginas inteiras, na altura da tela, coladas e centralizadas. */
+.reader-stage.fixed-layout { inset: auto; top: 40px; bottom: 40px; left: 50%; transform: translateX(-50%); aspect-ratio: calc(var(--page-ratio, 0.6667) * 2); max-width: calc(100% - 80px); }
 
 .reader-top { position: absolute; top: 0; left: 0; right: 0; height: 44px; display: flex; align-items: center; justify-content: space-between; padding: 0 14px; z-index: 5; opacity: 0; pointer-events: none; transition: opacity 0.25s; background: linear-gradient(var(--bg) 60%, transparent); }
 .reader-top.visible { opacity: 1; pointer-events: auto; }
@@ -11,6 +13,7 @@
 .reader-menu { position: absolute; top: 38px; right: 0; width: 220px; padding: 12px; background: var(--bg); border: 1px solid color-mix(in srgb, var(--text) 15%, transparent); border-radius: 10px; box-shadow: 0 8px 28px rgba(0, 0, 0, 0.3); display: flex; flex-direction: column; gap: 12px; align-items: stretch; }
 .reader-menu .font-row { display: flex; align-items: center; justify-content: space-between; color: var(--text); font-size: 13px; }
 .reader-menu .theme-switcher { justify-content: space-between; }
+.reader-menu .fixed-note { margin: 0; font-size: 12px; line-height: 1.4; color: var(--ui); }
 .reader-menu .theme-switcher button { flex: 1; padding: 5px 4px; }
 
 .panel-backdrop { position: absolute; inset: 0; z-index: 20; background: rgba(0, 0, 0, 0.18); }
