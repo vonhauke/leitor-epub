@@ -15,6 +15,10 @@ import { TocList } from './TocList'
 import { chapterForHref, toTocEntries, type TocEntry } from './toc'
 import { BookmarksList } from './BookmarksList'
 import { findBookmarkAt, sortBookmarks } from './bookmarks'
+import { HighlightsList } from './HighlightsList'
+import { SelectionToolbar } from './SelectionToolbar'
+import { sortHighlights } from './highlights'
+import { useHighlights } from './useHighlights'
 import './reader.css'
 
 const SAVE_DEBOUNCE_MS = 500
@@ -115,6 +119,21 @@ export function ReaderScreen({ bookId, onClose }: { bookId: string; onClose(): v
     void rendition?.display(cfi)
     setPanelOpen(false)
   }
+
+  // Destaques de trechos.
+  const { highlights, toolbar, toolbarAction, removeHighlight } = useHighlights({
+    bookId,
+    epub,
+    rendition,
+    theme: settings.theme,
+    fontSize: settings.fontSize
+  })
+  const highlightRows = sortHighlights(highlights, cfiCompare).map((h) => ({
+    id: h.id,
+    cfiRange: h.cfiRange,
+    text: h.text,
+    chapter: chapterForHref(toc, (epub?.spine.get(h.cfiRange) as any)?.href ?? '')
+  }))
 
   // Tipografia padrão (o CSS do próprio livro continua valendo por cima).
   useEffect(() => {
@@ -239,6 +258,7 @@ export function ReaderScreen({ bookId, onClose }: { bookId: string; onClose(): v
 
       <div className="reader-stage" ref={stageRef} />
       {currentBookmark && <div className="bookmark-ribbon" data-testid="bookmark-ribbon" />}
+      {toolbar && <SelectionToolbar mode={toolbar.mode} x={toolbar.x} y={toolbar.y} onAction={toolbarAction} />}
       {ready && <PageFooter info={info} percent={percent} />}
       <button className="edge edge-left" aria-label="Página anterior" onClick={() => turn('prev')} />
       <button className="edge edge-right" aria-label="Próxima página" onClick={() => turn('next')} />
@@ -250,7 +270,11 @@ export function ReaderScreen({ bookId, onClose }: { bookId: string; onClose(): v
           onClose={() => setPanelOpen(false)}
           tabs={[
             { id: 'toc', label: 'Índice', content: <TocList items={toc} onSelect={goToToc} /> },
-            { id: 'highlights', label: 'Destaques', content: <p className="panel-empty">Nenhum destaque ainda.</p> },
+            {
+              id: 'highlights',
+              label: 'Destaques',
+              content: <HighlightsList items={highlightRows} onSelect={goToCfi} onRemove={removeHighlight} />
+            },
             {
               id: 'bookmarks',
               label: 'Marcadores',

@@ -6,12 +6,14 @@ export interface ThemeColors {
   ui: string
   highlight: string
   highlightText: string
+  /** Como o destaque (desenhado por cima do texto) se mistura com o que está embaixo. */
+  highlightBlend: 'multiply' | 'screen'
 }
 
 export const themes: Record<Theme, ThemeColors> = {
-  white: { bg: '#ffffff', text: '#1d1d1f', ui: '#6e6e73', highlight: '#ffe98a', highlightText: '#1d1d1f' },
-  sepia: { bg: '#f4ecd8', text: '#4a3b28', ui: '#8a7a62', highlight: '#f2d56b', highlightText: '#3a2d1c' },
-  black: { bg: '#000000', text: '#bdbdc2', ui: '#8e8e93', highlight: '#6b5a14', highlightText: '#ffffff' }
+  white: { bg: '#ffffff', text: '#1d1d1f', ui: '#6e6e73', highlight: '#ffe98a', highlightText: '#1d1d1f', highlightBlend: 'multiply' },
+  sepia: { bg: '#f4ecd8', text: '#4a3b28', ui: '#8a7a62', highlight: '#f2d56b', highlightText: '#3a2d1c', highlightBlend: 'multiply' },
+  black: { bg: '#000000', text: '#bdbdc2', ui: '#8e8e93', highlight: '#6b5a14', highlightText: '#ffffff', highlightBlend: 'screen' }
 }
 
 export const themeLabels: Record<Theme, string> = { white: 'Branco', sepia: 'Sépia', black: 'Preto' }
@@ -33,6 +35,7 @@ export function themeVars(theme: Theme): Record<string, string> {
     '--text': t.text,
     '--ui': t.ui,
     '--highlight': t.highlight,
-    '--highlight-text': t.highlightText
+    '--highlight-text': t.highlightText,
+    '--highlight-blend': t.highlightBlend
   }
 }

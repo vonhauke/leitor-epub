@@ -41,6 +41,12 @@ describe('themes', () => {
     }
   })
 
+  it('o destaque multiplica nos temas claros e clareia no preto (modo de mistura via CSS)', () => {
+    expect(themeVars('white')['--highlight-blend']).toBe('multiply')
+    expect(themeVars('sepia')['--highlight-blend']).toBe('multiply')
+    expect(themeVars('black')['--highlight-blend']).toBe('screen')
+  })
+
   it('themeVars expõe as cores do tema como variáveis CSS', () => {
     const v = themeVars('sepia')
     expect(v['--bg']).toBe(themes.sepia.bg)
