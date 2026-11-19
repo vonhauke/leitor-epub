@@ -1,4 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { EpubCFI } from 'epubjs'
+import type { Bookmark } from '../../shared/types'
 import { clampFontSize, FONT_STEP, themes } from '../theme/themes'
 import { useSettings } from '../theme/ThemeProvider'
 import { ThemeSwitcher } from '../theme/ThemeSwitcher'
@@ -10,7 +12,9 @@ import { locationProgress, usePageInfo } from './usePageInfo'
 import { PageFooter } from './PageFooter'
 import { SidePanel } from './SidePanel'
 import { TocList } from './TocList'
-import { toTocEntries, type TocEntry } from './toc'
+import { chapterForHref, toTocEntries, type TocEntry } from './toc'
+import { BookmarksList } from './BookmarksList'
+import { findBookmarkAt, sortBookmarks } from './bookmarks'
 import './reader.css'
 
 const SAVE_DEBOUNCE_MS = 500
@@ -55,6 +59,60 @@ export function ReaderScreen({ bookId, onClose }: { bookId: string; onClose(): v
 
   const goToToc = (href: string) => {
     void rendition?.display(href)
+    setPanelOpen(false)
+  }
+
+  // Marcadores de página.
+  const [bookmarks, setBookmarks] = useState<Bookmark[]>([])
+  const [where, setWhere] = useState<{ start: string; end: string; href: string; progress: number } | null>(null)
+  const cfiCompare = useMemo(() => {
+    const cfi = new EpubCFI()
+    return (a: string, b: string) => cfi.compare(a, b)
+  }, [])
+
+  useEffect(() => {
+    void window.api.listBookmarks(bookId).then(setBookmarks)
+  }, [bookId])
+
+  useEffect(() => {
+    if (!rendition || !epub) return
+    const onRelocated = (loc: any) =>
+      setWhere({
+        start: loc.start.cfi,
+        end: loc.end.cfi,
+        href: loc.start.href,
+        progress: locationProgress(epub, loc)
+      })
+    rendition.on('relocated', onRelocated)
+    return () => {
+      rendition.off('relocated', onRelocated)
+    }
+  }, [rendition, epub])
+
+  const currentBookmark = where ? findBookmarkAt(bookmarks, where.start, where.end, cfiCompare) : undefined
+
+  const removeBookmark = async (id: string) => {
+    await window.api.removeBookmark(id)
+    setBookmarks((list) => list.filter((m) => m.id !== id))
+  }
+
+  const toggleBookmark = async () => {
+    if (!where) return
+    if (currentBookmark) {
+      await removeBookmark(currentBookmark.id)
+      return
+    }
+    const created = await window.api.addBookmark({
+      bookId,
+      cfi: where.start,
+      chapter: chapterForHref(toc, where.href),
+      progress: where.progress
+    })
+    setBookmarks((list) => [...list, created])
+  }
+
+  const goToCfi = (cfi: string) => {
+    void rendition?.display(cfi)
     setPanelOpen(false)
   }
 
@@ -148,6 +206,22 @@ export function ReaderScreen({ bookId, onClose }: { bookId: string; onClose(): v
         <button className="reader-back" onClick={close}>‹ Biblioteca</button>
         <div className="reader-title">{record?.title}</div>
         <div className="reader-tools">
+          <button
+            aria-label={currentBookmark ? 'Remover marcador desta página' : 'Marcar esta página'}
+            aria-pressed={!!currentBookmark}
+            disabled={!where}
+            onClick={toggleBookmark}
+          >
+            <svg width="14" height="18" viewBox="0 0 14 18" aria-hidden="true">
+              <path
+                d="M1.5 1.5h11v15l-5.5-4-5.5 4z"
+                fill={currentBookmark ? 'currentColor' : 'none'}
+                stroke="currentColor"
+                strokeWidth="1.5"
+                strokeLinejoin="round"
+              />
+            </svg>
+          </button>
           <button aria-label="Índice, destaques e marcadores" onClick={() => setPanelOpen(true)}>☰</button>
           <button aria-label="Aparência e tamanho da fonte" onClick={() => setMenuOpen((o) => !o)}>Aa</button>
           {menuOpen && (
@@ -164,6 +238,7 @@ export function ReaderScreen({ bookId, onClose }: { bookId: string; onClose(): v
       </div>
 
       <div className="reader-stage" ref={stageRef} />
+      {currentBookmark && <div className="bookmark-ribbon" data-testid="bookmark-ribbon" />}
       {ready && <PageFooter info={info} percent={percent} />}
       <button className="edge edge-left" aria-label="Página anterior" onClick={() => turn('prev')} />
       <button className="edge edge-right" aria-label="Próxima página" onClick={() => turn('next')} />
@@ -176,7 +251,11 @@ export function ReaderScreen({ bookId, onClose }: { bookId: string; onClose(): v
           tabs={[
             { id: 'toc', label: 'Índice', content: <TocList items={toc} onSelect={goToToc} /> },
             { id: 'highlights', label: 'Destaques', content: <p className="panel-empty">Nenhum destaque ainda.</p> },
-            { id: 'bookmarks', label: 'Marcadores', content: <p className="panel-empty">Nenhum marcador ainda.</p> }
+            {
+              id: 'bookmarks',
+              label: 'Marcadores',
+              content: <BookmarksList items={sortBookmarks(bookmarks)} onSelect={goToCfi} onRemove={removeBookmark} />
+            }
           ]}
         />
       )}

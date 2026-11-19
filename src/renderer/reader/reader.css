@@ -24,6 +24,17 @@
 .toc-item { display: block; width: 100%; text-align: left; border: 0; background: none; color: var(--text); font-size: 14px; line-height: 1.35; padding-top: 8px; padding-bottom: 8px; padding-right: 12px; cursor: pointer; }
 .toc-item:hover { background: color-mix(in srgb, var(--text) 7%, transparent); }
 
+.bookmark-ribbon { position: absolute; top: 0; right: 76px; width: 16px; height: 34px; background: #d4533b; clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%); z-index: 3; pointer-events: none; }
+
+.item-list { list-style: none; margin: 0; padding: 0; }
+.list-row { display: flex; align-items: stretch; }
+.list-row:hover { background: color-mix(in srgb, var(--text) 7%, transparent); }
+.list-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; text-align: left; border: 0; background: none; color: var(--text); padding: 10px 12px; cursor: pointer; }
+.list-title { font-size: 14px; line-height: 1.35; }
+.list-sub { font-size: 12px; color: var(--ui); }
+.list-remove { border: 0; background: none; color: var(--ui); font-size: 18px; padding: 0 14px; cursor: pointer; opacity: 0; }
+.list-row:hover .list-remove, .list-remove:focus-visible { opacity: 1; }
+
 .reader-footer { position: absolute; left: 0; right: 0; bottom: 14px; text-align: center; font-size: 12px; color: var(--ui); pointer-events: none; font-variant-numeric: tabular-nums; }
 
 .edge { position: absolute; top: 44px; bottom: 44px; width: 56px; border: 0; background: none; cursor: pointer; z-index: 2; }
