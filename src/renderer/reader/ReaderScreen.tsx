@@ -8,6 +8,9 @@ import { useRendition } from './useRendition'
 import { useLocations } from './useLocations'
 import { locationProgress, usePageInfo } from './usePageInfo'
 import { PageFooter } from './PageFooter'
+import { SidePanel } from './SidePanel'
+import { TocList } from './TocList'
+import { toTocEntries, type TocEntry } from './toc'
 import './reader.css'
 
 const SAVE_DEBOUNCE_MS = 500
@@ -19,6 +22,9 @@ export function ReaderScreen({ bookId, onClose }: { bookId: string; onClose(): v
   const { epub, rendition, record, ready, error } = useRendition(bookId, stageRef)
   const { settings, setFontSize } = useSettings()
   const [menuOpen, setMenuOpen] = useState(false)
+  const [panelOpen, setPanelOpen] = useState(false)
+  const [panelTab, setPanelTab] = useState('toc')
+  const [toc, setToc] = useState<TocEntry[]>([])
   const { visible, poke } = useIdleVisible(CONTROLS_IDLE_MS, menuOpen)
   const { charsTotal } = useLocations(epub)
   const { info, percent } = usePageInfo(epub, rendition, charsTotal, settings.fontSize)
@@ -30,6 +36,27 @@ export function ReaderScreen({ bookId, onClose }: { bookId: string; onClose(): v
     },
     [rendition]
   )
+
+  // Índice do livro.
+  useEffect(() => {
+    if (!epub) return
+    let cancelled = false
+    epub.loaded.navigation
+      .then((nav) => {
+        if (!cancelled) setToc(toTocEntries(nav.toc as any))
+      })
+      .catch(() => {
+        if (!cancelled) setToc([])
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [epub])
+
+  const goToToc = (href: string) => {
+    void rendition?.display(href)
+    setPanelOpen(false)
+  }
 
   // Tipografia padrão (o CSS do próprio livro continua valendo por cima).
   useEffect(() => {
@@ -121,6 +148,7 @@ export function ReaderScreen({ bookId, onClose }: { bookId: string; onClose(): v
         <button className="reader-back" onClick={close}>‹ Biblioteca</button>
         <div className="reader-title">{record?.title}</div>
         <div className="reader-tools">
+          <button aria-label="Índice, destaques e marcadores" onClick={() => setPanelOpen(true)}>☰</button>
           <button aria-label="Aparência e tamanho da fonte" onClick={() => setMenuOpen((o) => !o)}>Aa</button>
           {menuOpen && (
             <div className="reader-menu" role="menu">
@@ -139,6 +167,19 @@ export function ReaderScreen({ bookId, onClose }: { bookId: string; onClose(): v
       {ready && <PageFooter info={info} percent={percent} />}
       <button className="edge edge-left" aria-label="Página anterior" onClick={() => turn('prev')} />
       <button className="edge edge-right" aria-label="Próxima página" onClick={() => turn('next')} />
+
+      {panelOpen && (
+        <SidePanel
+          active={panelTab}
+          onActive={setPanelTab}
+          onClose={() => setPanelOpen(false)}
+          tabs={[
+            { id: 'toc', label: 'Índice', content: <TocList items={toc} onSelect={goToToc} /> },
+            { id: 'highlights', label: 'Destaques', content: <p className="panel-empty">Nenhum destaque ainda.</p> },
+            { id: 'bookmarks', label: 'Marcadores', content: <p className="panel-empty">Nenhum marcador ainda.</p> }
+          ]}
+        />
+      )}
 
       {!ready && !error && <div className="reader-status">Abrindo…</div>}
       {error && (
