@@ -19,6 +19,12 @@ function createWindow(): void {
       nodeIntegration: false
     }
   })
+  // O app é uma página só: nada de navegar para outro endereço nem abrir janelas novas.
+  win.webContents.on('will-navigate', (e, url) => {
+    if (url !== win.webContents.getURL()) e.preventDefault()
+  })
+  win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
+
   if (process.env['ELECTRON_RENDERER_URL']) {
     win.loadURL(process.env['ELECTRON_RENDERER_URL'])
   } else {

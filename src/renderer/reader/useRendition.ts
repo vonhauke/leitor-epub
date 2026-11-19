@@ -3,6 +3,9 @@ import ePub from 'epubjs'
 import type { Book as EpubBook, Rendition } from 'epubjs'
 import type { Book } from '../../shared/types'
 import { applyReaderStyle, type ReaderStyle } from './readerStyle'
+import { withTimeout } from './withTimeout'
+
+const OPEN_TIMEOUT_MS = 30_000
 
 export interface RenditionState {
   /** Tamanho da fonte (%) já aplicado quando o livro foi aberto. */
@@ -45,7 +48,9 @@ export function useRendition(
         const record = books.find((b) => b.id === bookId) ?? null
         if (!record) throw new Error('Livro não encontrado na biblioteca.')
         epub = ePub(bytes)
-        await epub.ready
+        // `opened` (e não `ready`): `ready` também espera o índice do livro, e um índice quebrado
+        // ou ausente do zip nunca resolve. O índice é tratado à parte, na tela de leitura.
+        await withTimeout(epub.opened, OPEN_TIMEOUT_MS, 'O livro demorou demais para abrir.')
         if (disposed || !container.current) return
 
         const rendition = epub.renderTo(container.current, {

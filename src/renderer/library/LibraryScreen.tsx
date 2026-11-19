@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type DragEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type DragEvent } from 'react'
 import type { Book } from '../../shared/types'
 import { ThemeSwitcher } from '../theme/ThemeSwitcher'
 import { BookCard } from './BookCard'
@@ -20,15 +20,23 @@ export function LibraryScreen({ onOpen }: { onOpen(bookId: string): void }) {
     void refresh()
   }, [refresh])
 
+  // Cada capa é pedida uma única vez; sem isso, cada resposta reexecutaria o efeito e repetiria
+  // os pedidos das capas ainda pendentes (quadrático no número de livros).
+  const requestedCovers = useRef(new Set<string>())
+
   useEffect(() => {
     for (const b of books) {
-      if (b.hasCover && covers[b.id] === undefined) {
-        window.api.readCover(b.id).then((url) => {
-          if (url) setCovers((c) => ({ ...c, [b.id]: url }))
-        })
+      if (b.hasCover && !requestedCovers.current.has(b.id)) {
+        requestedCovers.current.add(b.id)
+        window.api
+          .readCover(b.id)
+          .then((url) => {
+            if (url) setCovers((c) => ({ ...c, [b.id]: url }))
+          })
+          .catch(() => requestedCovers.current.delete(b.id))
       }
     }
-  }, [books, covers])
+  }, [books])
 
   const addPaths = useCallback(
     async (paths: string[]) => {

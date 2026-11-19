@@ -43,6 +43,35 @@ describe('JsonStore', () => {
     expect(s.load()).toEqual(defaults)
   })
 
+  it('save não sobrescreve um .bak bom com um data.json corrompido', () => {
+    const s = new JsonStore<Data>(file, defaults)
+    s.save({ n: 1 })
+    s.save({ n: 2 })
+    fs.writeFileSync(file, '{')
+    const fresh = new JsonStore<Data>(file, defaults)
+    expect(fresh.load()).toEqual({ n: 1 })
+    fresh.save({ n: 3 })
+    expect(() => JSON.parse(fs.readFileSync(file + '.bak', 'utf-8'))).not.toThrow()
+    expect(new JsonStore<Data>(file, defaults).load()).toEqual({ n: 3 })
+  })
+
+  it('arquivo e .bak ilegíveis: guarda o corrompido em .corrupt-* em vez de deixar um save apagá-lo', () => {
+    const s = new JsonStore<Data>(file, defaults)
+    s.save({ n: 1 })
+    s.save({ n: 2 })
+    fs.writeFileSync(file, '{principal')
+    fs.writeFileSync(file + '.bak', '{backup')
+    expect(s.load()).toEqual(defaults)
+    const kept = fs.readdirSync(dir).filter((f) => f.startsWith('data.json.corrupt-'))
+    expect(kept).toHaveLength(1)
+    expect(fs.readFileSync(path.join(dir, kept[0]), 'utf-8')).toBe('{principal')
+  })
+
+  it('arquivo que simplesmente não existe não gera .corrupt-*', () => {
+    new JsonStore<Data>(file, defaults).load()
+    expect(fs.readdirSync(dir).filter((f) => f.includes('corrupt'))).toEqual([])
+  })
+
   it('save não deixa .tmp para trás', () => {
     new JsonStore<Data>(file, defaults).save({ n: 3 })
     expect(fs.existsSync(file + '.tmp')).toBe(false)

@@ -75,6 +75,18 @@ describe('LibraryScreen', () => {
     expect(img.src).toBe('data:image/png;base64,AAAA')
   })
 
+  it('pede cada capa uma única vez, mesmo com várias respostas chegando', async () => {
+    books = ['a', 'b', 'c', 'd', 'e'].map((id) => book({ id, title: `Livro ${id}`, hasCover: true }))
+    // no app real cada resposta do IPC chega numa tarefa separada (o React não agrupa as atualizações)
+    api.readCover.mockImplementation(
+      (id: string) => new Promise((resolve) => setTimeout(() => resolve(`data:image/png;base64,${id}`), 5 + id.charCodeAt(0) * 3))
+    )
+    setup()
+    await waitFor(() => expect(screen.getAllByRole('img')).toHaveLength(5), { timeout: 3000 })
+    await new Promise((r) => setTimeout(r, 50))
+    expect(api.readCover).toHaveBeenCalledTimes(5)
+  })
+
   it('soltar um arquivo .epub chama api.add com o caminho', async () => {
     setup()
     await screen.findByText(/Arraste um arquivo/)
