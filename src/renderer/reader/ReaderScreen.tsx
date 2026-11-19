@@ -5,6 +5,9 @@ import { ThemeSwitcher } from '../theme/ThemeSwitcher'
 import { keyAction, type PageAction } from './navigation'
 import { useIdleVisible } from './useIdle'
 import { useRendition } from './useRendition'
+import { useLocations } from './useLocations'
+import { locationProgress, usePageInfo } from './usePageInfo'
+import { PageFooter } from './PageFooter'
 import './reader.css'
 
 const SAVE_DEBOUNCE_MS = 500
@@ -17,6 +20,8 @@ export function ReaderScreen({ bookId, onClose }: { bookId: string; onClose(): v
   const { settings, setFontSize } = useSettings()
   const [menuOpen, setMenuOpen] = useState(false)
   const { visible, poke } = useIdleVisible(CONTROLS_IDLE_MS, menuOpen)
+  const { charsTotal } = useLocations(epub)
+  const { info, percent } = usePageInfo(epub, rendition, charsTotal, settings.fontSize)
 
   const turn = useCallback(
     (action: PageAction) => {
@@ -71,11 +76,7 @@ export function ReaderScreen({ bookId, onClose }: { bookId: string; onClose(): v
     if (!rendition || !epub) return
     const onRelocated = (loc: any) => {
       const cfi: string = loc.start.cfi
-      const generated = epub.locations.length() > 0
-      const items = (epub.spine as any).items?.length ?? 1
-      const progress = generated
-        ? epub.locations.percentageFromCfi(cfi)
-        : Math.min(1, (loc.start.index ?? 0) / Math.max(1, items))
+      const progress = locationProgress(epub, loc)
       if (Date.now() >= ignoreRelocateUntil.current) anchor.current = cfi
       pending.current = { location: cfi, progress }
       clearTimeout(timer.current)
@@ -135,6 +136,7 @@ export function ReaderScreen({ bookId, onClose }: { bookId: string; onClose(): v
       </div>
 
       <div className="reader-stage" ref={stageRef} />
+      {ready && <PageFooter info={info} percent={percent} />}
       <button className="edge edge-left" aria-label="Página anterior" onClick={() => turn('prev')} />
       <button className="edge edge-right" aria-label="Próxima página" onClick={() => turn('next')} />
 
