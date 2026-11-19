@@ -1,0 +1,23 @@
+.reader { position: fixed; inset: 0; background: var(--bg); color: var(--text); }
+.reader-stage { position: absolute; inset: 52px 56px 48px; }
+
+.reader-top { position: absolute; top: 0; left: 0; right: 0; height: 44px; display: flex; align-items: center; justify-content: space-between; padding: 0 14px; z-index: 5; opacity: 0; pointer-events: none; transition: opacity 0.25s; background: linear-gradient(var(--bg) 60%, transparent); }
+.reader-top.visible { opacity: 1; pointer-events: auto; }
+.reader-top button { border: 0; background: none; color: var(--ui); font-size: 14px; padding: 6px 10px; border-radius: 6px; cursor: pointer; }
+.reader-top button:hover:not(:disabled) { background: color-mix(in srgb, var(--text) 8%, transparent); color: var(--text); }
+.reader-top button:disabled { opacity: 0.35; cursor: default; }
+.reader-title { flex: 1; text-align: center; font-size: 13px; color: var(--ui); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 16px; }
+.reader-tools { position: relative; display: flex; gap: 2px; }
+.reader-menu { position: absolute; top: 38px; right: 0; width: 220px; padding: 12px; background: var(--bg); border: 1px solid color-mix(in srgb, var(--text) 15%, transparent); border-radius: 10px; box-shadow: 0 8px 28px rgba(0, 0, 0, 0.3); display: flex; flex-direction: column; gap: 12px; align-items: stretch; }
+.reader-menu .font-row { display: flex; align-items: center; justify-content: space-between; color: var(--text); font-size: 13px; }
+.reader-menu .theme-switcher { justify-content: space-between; }
+.reader-menu .theme-switcher button { flex: 1; padding: 5px 4px; }
+
+.edge { position: absolute; top: 44px; bottom: 44px; width: 56px; border: 0; background: none; cursor: pointer; z-index: 2; }
+.edge-left { left: 0; }
+.edge-right { right: 0; }
+.edge:hover { background: color-mix(in srgb, var(--text) 4%, transparent); }
+
+.reader-status { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; color: var(--ui); pointer-events: none; }
+.reader-status.error { pointer-events: auto; color: var(--text); }
+.reader-status button { border: 0; background: var(--text); color: var(--bg); padding: 8px 16px; border-radius: 8px; cursor: pointer; }

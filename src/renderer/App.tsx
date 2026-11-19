@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { ThemeProvider } from './theme/ThemeProvider'
 import { LibraryScreen } from './library/LibraryScreen'
+import { ReaderScreen } from './reader/ReaderScreen'
 
 type View = { name: 'library' } | { name: 'reader'; bookId: string }
 
@@ -11,10 +12,7 @@ export function App() {
       {view.name === 'library' ? (
         <LibraryScreen onOpen={(bookId) => setView({ name: 'reader', bookId })} />
       ) : (
-        <div style={{ padding: 40 }}>
-          <button onClick={() => setView({ name: 'library' })}>‹ Biblioteca</button>
-          <p>Leitor em construção.</p>
-        </div>
+        <ReaderScreen bookId={view.bookId} onClose={() => setView({ name: 'library' })} />
       )}
     </ThemeProvider>
   )
