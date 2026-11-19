@@ -29,7 +29,7 @@ const REFLOW_SETTLE_MS = 700
 export function ReaderScreen({ bookId, onClose }: { bookId: string; onClose(): void }) {
   const stageRef = useRef<HTMLDivElement>(null)
   const { settings, setFontSize } = useSettings()
-  const { epub, rendition, record, ready, error, initialFontSize } = useRendition(bookId, stageRef, {
+  const { epub, rendition, record, ready, error, initialFontSize, fixedLayout } = useRendition(bookId, stageRef, {
     fontSize: settings.fontSize,
     textColor: themes[settings.theme].text
   })
@@ -254,11 +254,15 @@ export function ReaderScreen({ bookId, onClose }: { bookId: string; onClose(): v
           <button aria-label="Aparência e tamanho da fonte" onClick={() => setMenuOpen((o) => !o)}>Aa</button>
           {menuOpen && (
             <div className="reader-menu" role="menu">
-              <div className="font-row">
-                <button aria-label="Diminuir fonte" disabled={settings.fontSize <= 70} onClick={() => setFontSize(clampFontSize(settings.fontSize - FONT_STEP))}>A−</button>
-                <span>{settings.fontSize}%</span>
-                <button aria-label="Aumentar fonte" disabled={settings.fontSize >= 200} onClick={() => setFontSize(clampFontSize(settings.fontSize + FONT_STEP))}>A+</button>
-              </div>
+              {fixedLayout ? (
+                <p className="fixed-note">As páginas deste livro são imagens: o tamanho do texto não pode ser alterado.</p>
+              ) : (
+                <div className="font-row">
+                  <button aria-label="Diminuir fonte" disabled={settings.fontSize <= 70} onClick={() => setFontSize(clampFontSize(settings.fontSize - FONT_STEP))}>A−</button>
+                  <span>{settings.fontSize}%</span>
+                  <button aria-label="Aumentar fonte" disabled={settings.fontSize >= 200} onClick={() => setFontSize(clampFontSize(settings.fontSize + FONT_STEP))}>A+</button>
+                </div>
+              )}
               <ThemeSwitcher />
             </div>
           )}

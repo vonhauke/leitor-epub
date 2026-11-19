@@ -53,10 +53,14 @@ body a { text-decoration-color: color-mix(in srgb, ${textColor} 45%, transparent
 `
 }
 
+/** Livros de layout fixo: páginas são imagens; só tiramos o fundo branco do `html` para o tema aparecer. */
+const FIXED_CSS = `html, body { background: transparent !important; }`
+const fixedRenditions = new WeakSet<Rendition>()
+
 /** Cor atual por rendition: capítulos carregados depois de uma troca de tema usam a cor nova. */
 const currentColor = new WeakMap<Rendition, string>()
 
-function injectReaderCss(doc: Document | null | undefined, textColor: string): void {
+function injectCss(doc: Document | null | undefined, css: string): void {
   if (!doc?.head) return
   let el = doc.getElementById(STYLE_ID)
   if (!el) {
@@ -64,7 +68,7 @@ function injectReaderCss(doc: Document | null | undefined, textColor: string): v
     el.id = STYLE_ID
     doc.head.appendChild(el)
   }
-  el.textContent = readerCss(textColor)
+  el.textContent = css
 }
 
 /**
@@ -76,14 +80,21 @@ export function applyReaderStyle(rendition: Rendition, style: ReaderStyle): void
   rendition.themes.default(BASE_TYPOGRAPHY)
   rendition.themes.fontSize(`${style.fontSize}%`)
   rendition.hooks.content.register((contents: { document: Document }) =>
-    injectReaderCss(contents.document, currentColor.get(rendition) ?? style.textColor)
+    injectCss(contents.document, readerCss(currentColor.get(rendition) ?? style.textColor))
   )
 }
 
 /** Troca a cor do texto nos capítulos já carregados (e nos próximos). */
 export function updateReaderTextColor(rendition: Rendition, textColor: string): void {
+  if (fixedRenditions.has(rendition)) return
   currentColor.set(rendition, textColor)
   for (const contents of rendition.getContents() as unknown as Array<{ document: Document }>) {
-    injectReaderCss(contents.document, textColor)
+    injectCss(contents.document, readerCss(textColor))
   }
+}
+
+/** Layout fixo: não há texto para reflow, trocar fonte/cor não se aplica. Só limpa o fundo branco. */
+export function applyFixedLayoutStyle(rendition: Rendition): void {
+  fixedRenditions.add(rendition)
+  rendition.hooks.content.register((contents: { document: Document }) => injectCss(contents.document, FIXED_CSS))
 }
