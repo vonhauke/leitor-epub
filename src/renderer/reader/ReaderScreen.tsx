@@ -9,6 +9,7 @@ import { useIdleVisible } from './useIdle'
 import { useRendition } from './useRendition'
 import { updateReaderTextColor } from './readerStyle'
 import { useLocations } from './useLocations'
+import { useSpeechAnchor } from './speechAnchor'
 import { locationProgress, usePageInfo } from './usePageInfo'
 import { PageFooter } from './PageFooter'
 import { SidePanel } from './SidePanel'
@@ -40,6 +41,8 @@ export function ReaderScreen({ bookId, onClose }: { bookId: string; onClose(): v
   const { visible, poke } = useIdleVisible(CONTROLS_IDLE_MS, menuOpen)
   const { charsTotal } = useLocations(epub)
   const { info, percent } = usePageInfo(epub, rendition, charsTotal, settings.fontSize)
+
+  useSpeechAnchor(rendition)
 
   const turn = useCallback(
     (action: PageAction) => {
@@ -230,9 +233,9 @@ export function ReaderScreen({ bookId, onClose }: { bookId: string; onClose(): v
 
   return (
     <div className="reader" onMouseMove={poke}>
-      <div className={`reader-top ${visible ? 'visible' : ''}`}>
+      <div className={`reader-top ${visible ? 'visible' : ''}`} aria-hidden={!visible}>
         <button className="reader-back" onClick={close}>‹ Biblioteca</button>
-        <div className="reader-title">{record?.title}</div>
+        <div className="reader-title" aria-hidden="true">{record?.title}</div>
         <div className="reader-tools">
           <button
             aria-label={currentBookmark ? 'Remover marcador desta página' : 'Marcar esta página'}

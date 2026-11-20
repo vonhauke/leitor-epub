@@ -5,6 +5,7 @@ import type { Book } from '../../shared/types'
 import { applyFixedLayoutStyle, applyReaderStyle, PAGE_GAP, type ReaderStyle } from './readerStyle'
 import { detectFixedLayout } from './fixedLayout'
 import { withTimeout } from './withTimeout'
+import { SPEECH_SKIP_CLASS } from './speechAnchor'
 
 const OPEN_TIMEOUT_MS = 30_000
 
@@ -66,7 +67,9 @@ export function useRendition(
         if (disposed) return
 
         // `gap` é lido pelo epub.js mas falta nos tipos de RenditionOptions.
-        const options: Parameters<EpubBook['renderTo']>[1] & { gap: number } = {
+        const options: Parameters<EpubBook['renderTo']>[1] & { gap: number; ignoreClass: string } = {
+          // spans da fala (speechAnchor) não contam nos CFIs: posições e destaques não se deslocam
+          ignoreClass: SPEECH_SKIP_CLASS,
           width: '100%',
           height: '100%',
           flow: 'paginated',
