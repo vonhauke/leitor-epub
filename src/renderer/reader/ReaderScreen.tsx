@@ -276,8 +276,9 @@ export function ReaderScreen({ bookId, onClose }: { bookId: string; onClose(): v
       {currentBookmark && <div className="bookmark-ribbon" data-testid="bookmark-ribbon" />}
       {toolbar && <SelectionToolbar mode={toolbar.mode} x={toolbar.x} y={toolbar.y} onAction={toolbarAction} />}
       {ready && <PageFooter info={info} percent={percent} />}
-      <button className="edge edge-left" aria-label="Página anterior" onClick={() => turn('prev')} />
-      <button className="edge edge-right" aria-label="Próxima página" onClick={() => turn('next')} />
+      {/* Sem foco no clique: um botão focado muda o ponto de onde o "Falar tela" começa a ler. */}
+      <button className="edge edge-left" aria-label="Página anterior" tabIndex={-1} onMouseDown={(e) => e.preventDefault()} onClick={() => turn('prev')} />
+      <button className="edge edge-right" aria-label="Próxima página" tabIndex={-1} onMouseDown={(e) => e.preventDefault()} onClick={() => turn('next')} />
 
       {panelOpen && (
         <SidePanel
