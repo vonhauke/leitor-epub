@@ -1,6 +1,19 @@
+import { formatPagesLeft } from './chapter'
 import { formatFooter, type PageInfo } from './pages'
 
-/** Rodapé de leitura. Enquanto o total de páginas não está pronto mostra só a porcentagem. */
-export function PageFooter({ info, percent }: { info: PageInfo | null; percent: number }) {
-  return <div className="reader-footer">{info ? formatFooter(info) : `${percent}%`}</div>
+/**
+ * Rodapé de leitura. Enquanto o total de páginas não está pronto mostra só a porcentagem;
+ * `pagesLeft` (páginas até o fim do capítulo) aparece quando já dá para calculá-lo, mesmo antes do total.
+ */
+export function PageFooter({
+  info,
+  percent,
+  pagesLeft
+}: {
+  info: PageInfo | null
+  percent: number
+  pagesLeft?: number | null
+}) {
+  const base = info ? formatFooter(info) : `${percent}%`
+  return <div className="reader-footer">{pagesLeft != null ? `${base} · ${formatPagesLeft(pagesLeft)}` : base}</div>
 }

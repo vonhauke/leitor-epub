@@ -1,7 +1,7 @@
 # Leitor
 
 Leitor de EPUB para Windows e macOS: biblioteca com capas, duas páginas lado a lado, três temas
-(Branco, Sépia, Preto), tamanho de fonte, contagem de páginas e porcentagem, marcadores e destaques.
+(Branco, Sépia, Preto), tamanho de fonte, contagem de páginas e porcentagem, marcadores e destaques, busca de palavras no livro (Ctrl/Cmd+F) e quantas páginas faltam para o fim do capítulo.
 
 O design está em `docs/superpowers/specs/2026-11-19-epub-reader-design.md` e o plano de
 implementação em `docs/superpowers/plans/2026-11-19-epub-reader.md`.

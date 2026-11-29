@@ -11,6 +11,10 @@ import { updateReaderTextColor } from './readerStyle'
 import { useLocations } from './useLocations'
 import { locationProgress, usePageInfo } from './usePageInfo'
 import { PageFooter } from './PageFooter'
+import { SearchPanel } from './SearchPanel'
+import { useBookSearch } from './useBookSearch'
+import { useChaptersLeft } from './useChaptersLeft'
+import type { SearchResult } from './bookSearch'
 import { SidePanel } from './SidePanel'
 import { TocList } from './TocList'
 import { chapterForHref, toTocEntries, type TocEntry } from './toc'
@@ -18,13 +22,20 @@ import { BookmarksList } from './BookmarksList'
 import { findBookmarkAt, sortBookmarks } from './bookmarks'
 import { HighlightsList } from './HighlightsList'
 import { SelectionToolbar } from './SelectionToolbar'
-import { sortHighlights } from './highlights'
+import { highlightStyle, sortHighlights } from './highlights'
 import { useHighlights } from './useHighlights'
 import './reader.css'
 
 const SAVE_DEBOUNCE_MS = 500
 const CONTROLS_IDLE_MS = 2500
 const REFLOW_SETTLE_MS = 700
+const SEARCH_HIT_MS = 6000
+const SEARCH_FONTS_WAIT_MS = 1000
+
+const isTyping = (target: unknown) => {
+  const el = target as HTMLElement | null
+  return !!el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable === true)
+}
 
 export function ReaderScreen({ bookId, onClose }: { bookId: string; onClose(): void }) {
   const stageRef = useRef<HTMLDivElement>(null)
@@ -40,6 +51,8 @@ export function ReaderScreen({ bookId, onClose }: { bookId: string; onClose(): v
   const { visible, poke } = useIdleVisible(CONTROLS_IDLE_MS, menuOpen)
   const { charsTotal } = useLocations(epub)
   const { info, percent } = usePageInfo(epub, rendition, charsTotal, settings.fontSize)
+  const pagesLeft = useChaptersLeft(epub, rendition, toc, info, charsTotal, fixedLayout)
+  const { state: searchState, search } = useBookSearch(epub)
 
   const turn = useCallback(
     (action: PageAction) => {
@@ -124,6 +137,44 @@ export function ReaderScreen({ bookId, onClose }: { bookId: string; onClose(): v
     setPanelOpen(false)
   }
 
+  // Resultado da busca: vai até o trecho e o destaca por alguns segundos.
+  const searchHit = useRef<{ cfi: string; timer: ReturnType<typeof setTimeout> } | null>(null)
+  const clearSearchHit = useCallback(() => {
+    const hit = searchHit.current
+    if (!hit) return
+    clearTimeout(hit.timer)
+    try {
+      rendition?.annotations.remove(hit.cfi, 'highlight')
+    } catch {
+      // o trecho já saiu da tela
+    }
+    searchHit.current = null
+  }, [rendition])
+
+  useEffect(() => clearSearchHit, [clearSearchHit])
+
+  const goToSearchResult = async (r: SearchResult) => {
+    setPanelOpen(false)
+    if (!rendition) return
+    clearSearchHit()
+    try {
+      await rendition.display(r.cfi)
+      // O epub.js calcula a posição do destaque uma única vez: espera as fontes embutidas do livro
+      // (que mudam o texto de lugar ao carregar), mas sem travar se demorarem.
+      const doc = (rendition.getContents() as unknown as Array<{ document?: Document }>)[0]?.document
+      await Promise.race([doc?.fonts?.ready, new Promise((resolve) => setTimeout(resolve, SEARCH_FONTS_WAIT_MS))])
+      rendition.annotations.highlight(r.cfi, {}, () => {}, 'app-highlight', highlightStyle(settings.theme))
+      searchHit.current = { cfi: r.cfi, timer: setTimeout(clearSearchHit, SEARCH_HIT_MS) }
+    } catch {
+      // posição inválida: fica onde estava
+    }
+  }
+
+  const openSearch = useCallback(() => {
+    setPanelTab('search')
+    setPanelOpen(true)
+  }, [])
+
   // Destaques de trechos.
   const { highlights, toolbar, toolbarAction, removeHighlight } = useHighlights({
     bookId,
@@ -199,7 +250,14 @@ export function ReaderScreen({ bookId, onClose }: { bookId: string; onClose(): v
 
   // Teclado (dentro e fora do iframe do livro) e mouse (para mostrar os controles).
   useEffect(() => {
-    const onKey = (e: { key: string; preventDefault(): void }) => {
+    const onKey = (e: { key: string; preventDefault(): void; target?: unknown; ctrlKey?: boolean; metaKey?: boolean }) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f') {
+        e.preventDefault()
+        openSearch()
+        return
+      }
+      // Espaço e setas valem para digitar na busca, não para virar a página.
+      if (isTyping(e.target)) return
       const action = keyAction(e.key)
       if (action) {
         e.preventDefault()
@@ -214,7 +272,7 @@ export function ReaderScreen({ bookId, onClose }: { bookId: string; onClose(): v
       rendition?.off('keydown', onKey)
       rendition?.off('mousemove', poke)
     }
-  }, [rendition, turn, poke])
+  }, [rendition, turn, poke, openSearch])
 
   // Os ouvintes de 'relocated' só existem depois que o livro foi exibido pela primeira vez e
   // perderiam esse evento (rodapé em 0%, marcador desabilitado até virar a página). Este efeito
@@ -234,6 +292,12 @@ export function ReaderScreen({ bookId, onClose }: { bookId: string; onClose(): v
         <button className="reader-back" onClick={close}>‹ Biblioteca</button>
         <div className="reader-title">{record?.title}</div>
         <div className="reader-tools">
+          <button aria-label="Buscar no livro" onClick={openSearch}>
+            <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+              <circle cx="6.5" cy="6.5" r="4.75" fill="none" stroke="currentColor" strokeWidth="1.5" />
+              <path d="M10.2 10.2L14.5 14.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+            </svg>
+          </button>
           <button
             aria-label={currentBookmark ? 'Remover marcador desta página' : 'Marcar esta página'}
             aria-pressed={!!currentBookmark}
@@ -272,7 +336,7 @@ export function ReaderScreen({ bookId, onClose }: { bookId: string; onClose(): v
       <div className="reader-stage" ref={stageRef} />
       {currentBookmark && <div className="bookmark-ribbon" data-testid="bookmark-ribbon" />}
       {toolbar && <SelectionToolbar mode={toolbar.mode} x={toolbar.x} y={toolbar.y} onAction={toolbarAction} />}
-      {ready && <PageFooter info={info} percent={percent} />}
+      {ready && <PageFooter info={info} percent={percent} pagesLeft={pagesLeft} />}
       <button className="edge edge-left" aria-label="Página anterior" onClick={() => turn('prev')} />
       <button className="edge edge-right" aria-label="Próxima página" onClick={() => turn('next')} />
 
@@ -283,6 +347,19 @@ export function ReaderScreen({ bookId, onClose }: { bookId: string; onClose(): v
           onClose={() => setPanelOpen(false)}
           tabs={[
             { id: 'toc', label: 'Índice', content: <TocList items={toc} onSelect={goToToc} /> },
+            {
+              id: 'search',
+              label: 'Busca',
+              content: (
+                <SearchPanel
+                  state={searchState}
+                  onSearch={search}
+                  onSelect={goToSearchResult}
+                  chapterFor={(href) => chapterForHref(toc, href)}
+                  noText={fixedLayout}
+                />
+              )
+            },
             {
               id: 'highlights',
               label: 'Destaques',
