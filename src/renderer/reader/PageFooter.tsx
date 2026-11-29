@@ -15,5 +15,10 @@ export function PageFooter({
   pagesLeft?: number | null
 }) {
   const base = info ? formatFooter(info) : `${percent}%`
-  return <div className="reader-footer">{pagesLeft != null ? `${base} · ${formatPagesLeft(pagesLeft)}` : base}</div>
+  // aria-hidden: o "Falar tela" do macOS não deve ler o número da página no lugar do livro.
+  return (
+    <div className="reader-footer" aria-hidden="true">
+      {pagesLeft != null ? `${base} · ${formatPagesLeft(pagesLeft)}` : base}
+    </div>
+  )
 }

@@ -33,6 +33,9 @@ function createWindow(): void {
 }
 
 app.whenReady().then(() => {
+  // SPIKE: expõe o texto do livro à acessibilidade do macOS o tempo todo, para que o
+  // "Falar tela" / "Falar seleção" nativo consiga ler a página sem precisar de VoiceOver.
+  app.setAccessibilitySupportEnabled(true)
   const dataDir = app.getPath('userData')
   const store = new JsonStore<AppData>(join(dataDir, 'data.json'), defaultAppData())
   registerIpc(new Library(dataDir, store), new UserData(store))

@@ -9,6 +9,7 @@ import { useIdleVisible } from './useIdle'
 import { useRendition } from './useRendition'
 import { updateReaderTextColor } from './readerStyle'
 import { useLocations } from './useLocations'
+import { useSpeechAnchor } from './speechAnchor'
 import { locationProgress, usePageInfo } from './usePageInfo'
 import { PageFooter } from './PageFooter'
 import { SearchPanel } from './SearchPanel'
@@ -53,6 +54,8 @@ export function ReaderScreen({ bookId, onClose }: { bookId: string; onClose(): v
   const { info, percent } = usePageInfo(epub, rendition, charsTotal, settings.fontSize)
   const pagesLeft = useChaptersLeft(epub, rendition, toc, info, charsTotal, fixedLayout)
   const { state: searchState, search } = useBookSearch(epub)
+
+  useSpeechAnchor(rendition)
 
   const turn = useCallback(
     (action: PageAction) => {
@@ -288,9 +291,9 @@ export function ReaderScreen({ bookId, onClose }: { bookId: string; onClose(): v
 
   return (
     <div className="reader" onMouseMove={poke}>
-      <div className={`reader-top ${visible ? 'visible' : ''}`}>
+      <div className={`reader-top ${visible ? 'visible' : ''}`} aria-hidden={!visible}>
         <button className="reader-back" onClick={close}>‹ Biblioteca</button>
-        <div className="reader-title">{record?.title}</div>
+        <div className="reader-title" aria-hidden="true">{record?.title}</div>
         <div className="reader-tools">
           <button aria-label="Buscar no livro" onClick={openSearch}>
             <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
@@ -337,8 +340,9 @@ export function ReaderScreen({ bookId, onClose }: { bookId: string; onClose(): v
       {currentBookmark && <div className="bookmark-ribbon" data-testid="bookmark-ribbon" />}
       {toolbar && <SelectionToolbar mode={toolbar.mode} x={toolbar.x} y={toolbar.y} onAction={toolbarAction} />}
       {ready && <PageFooter info={info} percent={percent} pagesLeft={pagesLeft} />}
-      <button className="edge edge-left" aria-label="Página anterior" onClick={() => turn('prev')} />
-      <button className="edge edge-right" aria-label="Próxima página" onClick={() => turn('next')} />
+      {/* Sem foco no clique: um botão focado muda o ponto de onde o "Falar tela" começa a ler. */}
+      <button className="edge edge-left" aria-label="Página anterior" tabIndex={-1} onMouseDown={(e) => e.preventDefault()} onClick={() => turn('prev')} />
+      <button className="edge edge-right" aria-label="Próxima página" tabIndex={-1} onMouseDown={(e) => e.preventDefault()} onClick={() => turn('next')} />
 
       {panelOpen && (
         <SidePanel
